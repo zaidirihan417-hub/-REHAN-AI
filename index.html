@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -120,25 +119,20 @@ function mode(name){
  document.getElementById("message").placeholder=name+" को निर्देश दो...";
 }
 
-function process(text){
+async function process(text){
  add("YOU",text);
  let t=text.toLowerCase();
-
- if(t.includes("controller")||t.includes("फोन कंट्रोल")) mode("WILD CONTROLLER");
- else if(t.includes("editor")||t.includes("एडिटर")) mode("EDITOR");
- else if(t.includes("writer")||t.includes("राइटर")) mode("WRITER");
- else if(t.includes("posting")||t.includes("पोस्टिंग")) mode("POSTING");
-
- if(currentMode==="EDITOR"){
-  say("EDITOR तैयार है। वीडियो चुनने और एडिटिंग का तरीका बताने में मदद करूँगा।");
- }else if(currentMode==="WRITER"){
-  say("WRITER तैयार है। किस विषय पर लिखना है?");
- }else if(currentMode==="POSTING"){
-  say("POSTING तैयार है। किस तरह की Reel या पोस्ट चाहिए?");
- }else if(currentMode==="WILD CONTROLLER"){
-  say("WILD CONTROLLER तैयार है। फोन में क्या काम करना है?");
- }else{
-  say("मैं REHAN AI हूँ। बताओ, क्या मदद चाहिए?");
+ if(/controller|कंट्रोल/.test(t)) currentMode="WILD CONTROLLER";
+ else if(/edit|एडिट/.test(t)) currentMode="EDITOR";
+ else if(/writer|राइटर|शायरी|कहानी|लिखो/.test(t)) currentMode="WRITER";
+ else if(/post|reel|पोस्ट|रील/.test(t)) currentMode="POSTING";
+ try{
+  let res=await fetch("https://rehan-ai-brain.zaidirihan417.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text,mode:currentMode})});
+  let data=await res.json();
+  if(!data.reply) throw new Error("no reply");
+  say(data.reply);
+ }catch(e){
+  say("अभी जवाब नहीं मिल पाया, थोड़ी देर बाद कोशिश करो।");
  }
 }
 
