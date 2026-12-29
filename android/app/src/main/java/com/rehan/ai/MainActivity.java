@@ -3,6 +3,13 @@ package com.rehan.ai;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.speech.RecognitionListener;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.UtteranceProgressListener;
+import android.view.WindowManager;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
@@ -23,7 +30,12 @@ import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
     private static final String SITE = "https://zaidirihan417-hub.github.io/-REHAN-AI/";
-    private static final int VOICE = 1;
+    private static final int MIC = 1;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable resume = this::startEar;
+    private SpeechRecognizer ear;
+    private boolean visible;
+    private boolean handsFree = true;
     private WebView web;
     private TextToSpeech tts;
 
@@ -46,7 +58,16 @@ public class MainActivity extends Activity {
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) tts.setLanguage(new Locale("hi", "IN"));
         });
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) { }
+            @Override public void onDone(String id) { later(500); }
+            @Override public void onError(String id) { later(500); }
+        });
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(web);
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, MIC);
+        }
         web.loadUrl(SITE);
     }
 
@@ -58,12 +79,88 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onActivityResult(int request, int result, Intent data) {
-        if (request != VOICE || result != RESULT_OK || data == null) return;
-        ArrayList<String> words = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if (words == null || words.isEmpty()) return;
-        web.evaluateJavascript("document.getElementById('message').value="
-                + JSONObject.quote(words.get(0)) + ";send();", null);
+    protected void onResume() {
+        super.onResume();
+        visible = true;
+        later(1000);
+    }
+
+    @Override
+    protected void onPause() {
+        visible = false;
+        stopEar();
+        super.onPause();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        later(500);
+    }
+
+    /** Listen again after the given delay, replacing any earlier schedule. */
+    private void later(long delay) {
+        handler.removeCallbacks(resume);
+        if (visible && handsFree) handler.postDelayed(resume, delay);
+    }
+
+    private void hint(String text) {
+        web.evaluateJavascript("document.getElementById('hint').textContent=" + JSONObject.quote(text) + ";", null);
+    }
+
+    private void stopEar() {
+        handler.removeCallbacks(resume);
+        if (ear != null) {
+            ear.destroy();
+            ear = null;
+        }
+    }
+
+    private void startEar() {
+        stopEar();
+        if (!visible || !handsFree) return;
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            hint("माइक की अनुमति दो।");
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            hint("इस फ़ोन में voice input नहीं मिला।");
+            return;
+        }
+        ear = SpeechRecognizer.createSpeechRecognizer(this);
+        ear.setRecognitionListener(new RecognitionListener() {
+            @Override public void onReadyForSpeech(Bundle params) { hint("सुन रहा हूँ... बस बोलो"); }
+            @Override public void onBeginningOfSpeech() { }
+            @Override public void onRmsChanged(float level) { }
+            @Override public void onBufferReceived(byte[] buffer) { }
+            @Override public void onEndOfSpeech() { }
+            @Override public void onPartialResults(Bundle partial) { }
+            @Override public void onEvent(int type, Bundle params) { }
+            @Override public void onError(int error) {
+                if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) hint("माइक की अनुमति दो।");
+                else later(800);
+            }
+            @Override public void onResults(Bundle results) {
+                ArrayList<String> words = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (words == null || words.isEmpty()) {
+                    later(500);
+                    return;
+                }
+                String said = words.get(0);
+                if (has(said, "सुनना बंद|चुप हो|stop listening")) {
+                    handsFree = false;
+                    stopEar();
+                    hint("सुनना बंद है। माइक दबाओ।");
+                    return;
+                }
+                // Wait for the reply; speak() brings listening back sooner.
+                later(20000);
+                web.evaluateJavascript("document.getElementById('message').value="
+                        + JSONObject.quote(said) + ";send();", null);
+            }
+        });
+        ear.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN"));
     }
 
     private boolean open(Intent intent) {
@@ -82,6 +179,12 @@ public class MainActivity extends Activity {
     private String launch(String pkg, String name) {
         Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
         if (intent == null || !open(intent)) return name + " फ़ोन में नहीं मिला।";
+        return name + " खोल रहा हूँ।";
+    }
+
+    private String insta(String link, String name) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage("com.instagram.android");
+        if (!open(intent)) return name + " नहीं खुल पाया।";
         return name + " खोल रहा हूँ।";
     }
 
@@ -135,6 +238,12 @@ public class MainActivity extends Activity {
             if (has(t, "बढ़|बढ|\\bup\\b|badha")) return volume(AudioManager.ADJUST_RAISE);
             if (has(t, "कम|घटा|\\bdown\\b|kam")) return volume(AudioManager.ADJUST_LOWER);
         }
+        if (has(t, "instagram|insta|इंस्टा")) {
+            if (has(t, "रील|reel")) return insta("https://www.instagram.com/reels/", "Instagram Reels");
+            if (has(t, "मैसेज|मेसेज|message|\\bdm\\b")) return insta("https://www.instagram.com/direct/inbox/", "Instagram मैसेज");
+            if (has(t, "कैमरा|camera")) return insta("instagram://camera", "Instagram कैमरा");
+            if (has(t, "खोल|ओपन|open|khol|चालू")) return launch("com.instagram.android", "Instagram");
+        }
         if (has(t, "खोल|ओपन|open|khol")) {
             if (has(t, "youtube|you tube|यूट्यूब")) return launch("com.google.android.youtube", "YouTube");
             if (has(t, "whatsapp|whats app|व्हाट्स|वॉट्स|व्हॉट्स")) return launch("com.whatsapp", "WhatsApp");
@@ -158,20 +267,18 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void speak(String text) {
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reply");
+            runOnUiThread(() -> {
+                // Stop listening while talking, so the app does not hear itself.
+                stopEar();
+                if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reply") != TextToSpeech.SUCCESS) later(500);
+            });
         }
 
         @JavascriptInterface
         public void listen() {
             runOnUiThread(() -> {
-                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
-                try {
-                    startActivityForResult(intent, VOICE);
-                } catch (Exception e) {
-                    web.evaluateJavascript("document.getElementById('hint').textContent='इस फ़ोन में voice input नहीं मिला।';", null);
-                }
+                handsFree = true;
+                startEar();
             });
         }
     }
