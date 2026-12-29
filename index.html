@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REHAN AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101116;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292a33}
+.logo{font-size:24px;font-weight:800}
+.logo span{color:#a78bfa}
+.online{font-size:11px;color:#65dca2}
+main{padding:20px;max-width:700px;margin:auto}
+h1{font-size:27px;margin-bottom:5px}
+.sub{color:#999;font-size:13px;margin-bottom:25px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.card{background:#20212a;border:1px solid #343540;border-radius:19px;padding:19px 12px;text-align:center;cursor:pointer;min-height:155px}
+.card:active{background:#333344}
+.face{width:57px;height:57px;margin:auto auto 12px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#5442aa);display:grid;place-items:center;font-size:27px}
+.card h3{font-size:13px;margin:5px 0}
+.card p{font-size:11px;color:#aaa;line-height:1.5}
+.voice{font-size:10px;color:#bba9ff;margin-top:12px}
+.chat{margin-top:24px;background:#1c1d25;border:1px solid #343540;border-radius:20px;padding:16px}
+.chat h3{font-size:15px}
+#messages{height:160px;overflow-y:auto;font-size:13px}
+.msg{padding:11px;background:#292a34;border-radius:13px;margin:8px 0;line-height:1.5}
+.input{display:flex;gap:8px;margin-top:12px}
+input{min-width:0;flex:1;background:#292a34;border:1px solid #454653;border-radius:25px;padding:14px;color:white;outline:none}
+button{border:0;border-radius:25px;background:#9274ff;color:white;padding:12px 16px;font-size:15px}
+#mic{width:65px;height:65px;border-radius:50%;font-size:25px;margin-top:18px}
+.center{text-align:center}
+#hint{font-size:11px;color:#999;margin:10px}
+footer{text-align:center;color:#777;padding:20px;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">REHAN <span>AI</span></div>
+<div class="online">● ONLINE</div>
+</header>
+<main>
+<h1>Hello, Rehan 👋</h1>
+<div class="sub">तुम्हारा अपना Personal AI Assistant</div>
+
+<div class="grid">
+<div class="card" onclick="mode('WILD CONTROLLER')">
+<div class="face">📱</div>
+<h3>WILD CONTROLLER</h3>
+<p>फोन को आवाज़ से कंट्रोल करो</p>
+<div class="voice">🎤 बोलकर काम करवाओ</div>
+</div>
+
+<div class="card" onclick="mode('EDITOR')">
+<div class="face">🎬</div>
+<h3>EDITOR</h3>
+<p>फोटो और वीडियो एडिटिंग</p>
+<div class="voice">🎤 बोलो: वीडियो एडिट करो</div>
+</div>
+
+<div class="card" onclick="mode('WRITER')">
+<div class="face">✍️</div>
+<h3>WRITER</h3>
+<p>शायरी, कहानियाँ और लेखन</p>
+<div class="voice">🎤 बोलो: शायरी लिखो</div>
+</div>
+
+<div class="card" onclick="mode('POSTING')">
+<div class="face">🚀</div>
+<h3>POSTING</h3>
+<p>Instagram पोस्ट और Reels</p>
+<div class="voice">🎤 बोलो: पोस्ट बनाओ</div>
+</div>
+</div>
+
+<div class="chat">
+<h3>🤖 REHAN AI CHAT</h3>
+<div id="messages">
+<div class="msg">नमस्ते Rehan! ❤️ बताओ, आज क्या काम करना है?</div>
+</div>
+<div class="input">
+<input id="message" placeholder="Message REHAN AI...">
+<button onclick="send()">➤</button>
+</div>
+</div>
+
+<div class="center">
+<button id="mic" onclick="listen()">🎙️</button>
+<div id="hint">माइक दबाकर बोलो</div>
+</div>
+</main>
+<footer>REHAN AI • YOUR PERSONAL ASSISTANT</footer>
+
+<script>
+let currentMode="GENERAL";
+const messages=document.getElementById("messages");
+
+function add(who,text){
+ let d=document.createElement("div");
+ d.className="msg";
+ d.textContent=who+": "+text;
+ messages.appendChild(d);
+ messages.scrollTop=messages.scrollHeight;
+}
+
+function say(text){
+ add("REHAN AI",text);
+ if("speechSynthesis" in window){
+  let s=new SpeechSynthesisUtterance(text);
+  s.lang="hi-IN";
+  speechSynthesis.cancel();
+  speechSynthesis.speak(s);
+ }
+}
+
+function mode(name){
+ currentMode=name;
+ say(name+" चालू हो गया। बोलो, क्या काम करना है?");
+ document.getElementById("message").placeholder=name+" को निर्देश दो...";
+}
+
+function process(text){
+ add("YOU",text);
+ let t=text.toLowerCase();
+
+ if(t.includes("controller")||t.includes("फोन कंट्रोल")) mode("WILD CONTROLLER");
+ else if(t.includes("editor")||t.includes("एडिटर")) mode("EDITOR");
+ else if(t.includes("writer")||t.includes("राइटर")) mode("WRITER");
+ else if(t.includes("posting")||t.includes("पोस्टिंग")) mode("POSTING");
+
+ if(currentMode==="EDITOR"){
+  say("EDITOR तैयार है। वीडियो चुनने और एडिटिंग का तरीका बताने में मदद करूँगा।");
+ }else if(currentMode==="WRITER"){
+  say("WRITER तैयार है। किस विषय पर लिखना है?");
+ }else if(currentMode==="POSTING"){
+  say("POSTING तैयार है। किस तरह की Reel या पोस्ट चाहिए?");
+ }else if(currentMode==="WILD CONTROLLER"){
+  say("WILD CONTROLLER तैयार है। फोन में क्या काम करना है?");
+ }else{
+  say("मैं REHAN AI हूँ। बताओ, क्या मदद चाहिए?");
+ }
+}
+
+function send(){
+ let el=document.getElementById("message");
+ let t=el.value.trim();
+ if(!t)return;
+ el.value="";
+ process(t);
+}
+
+function listen(){
+ let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){document.getElementById("hint").textContent="इस ब्राउज़र में Voice Recognition उपलब्ध नहीं है।";return;}
+ let r=new SR();
+ r.lang="hi-IN";
+ document.getElementById("hint").textContent="सुन रहा हूँ...";
+ r.onresult=e=>{
+  document.getElementById("message").value=e.results[0][0].transcript;
+  send();
+ };
+ r.onerror=()=>document.getElementById("hint").textContent="माइक की अनुमति चेक करो।";
+ r.onend=()=>document.getElementById("hint").textContent="माइक दबाकर बोलो";
+ r.start();
+}
+document.getElementById("message").addEventListener("keydown",e=>{
+ if(e.key==="Enter")send();
+});
+</script>
+</body>
+</html>
