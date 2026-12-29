@@ -6,106 +6,58 @@
 <title>REHAN AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101116;color:#fff;font-family:Arial,sans-serif}
-header{padding:20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292a33}
-.logo{font-size:24px;font-weight:800}
-.logo span{color:#a78bfa}
-.online{font-size:11px;color:#65dca2}
-main{padding:20px;max-width:700px;margin:auto}
-h1{font-size:27px;margin-bottom:5px}
-.sub{color:#999;font-size:13px;margin-bottom:25px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.card{background:#20212a;border:1px solid #343540;border-radius:19px;padding:19px 12px;text-align:center;cursor:pointer;min-height:155px}
-.card:active{background:#333344}
-.face{width:57px;height:57px;margin:auto auto 12px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#5442aa);display:grid;place-items:center;font-size:27px}
-.card h3{font-size:13px;margin:5px 0}
-.card p{font-size:11px;color:#aaa;line-height:1.5}
-.voice{font-size:10px;color:#bba9ff;margin-top:12px}
-.chat{margin-top:24px;background:#1c1d25;border:1px solid #343540;border-radius:20px;padding:16px}
-.chat h3{font-size:15px}
-#messages{height:160px;overflow-y:auto;font-size:13px}
-.msg{padding:11px;background:#292a34;border-radius:13px;margin:8px 0;line-height:1.5}
-.input{display:flex;gap:8px;margin-top:12px}
-input{min-width:0;flex:1;background:#292a34;border:1px solid #454653;border-radius:25px;padding:14px;color:white;outline:none}
-button{border:0;border-radius:25px;background:#9274ff;color:white;padding:12px 16px;font-size:15px}
-#mic{width:65px;height:65px;border-radius:50%;font-size:25px;margin-top:18px}
-.center{text-align:center}
-#hint{font-size:11px;color:#999;margin:10px}
-footer{text-align:center;color:#777;padding:20px;font-size:11px}
-body{background:radial-gradient(circle at 50% -10%,#2b2160,#0b0c14 55%) fixed #0b0c14;font-family:system-ui,sans-serif}
-header{border:0;backdrop-filter:blur(10px)}
-.logo{letter-spacing:2px;background:linear-gradient(90deg,#fff,#a78bfa,#5ee7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.logo span{color:transparent}
-.online{border:1px solid #2f6f55;border-radius:20px;padding:5px 11px;animation:blink 2s infinite}
-.card{background:linear-gradient(160deg,#ffffff14,#ffffff05);border-color:#8b74ff40;box-shadow:0 8px 24px #0006;transition:transform .15s}
-.card:active{transform:scale(.95)}
-.face{box-shadow:0 0 22px #8b74ff99}
-.chat{background:#ffffff0a;border-color:#8b74ff40}
-#messages{height:240px}
-.msg{width:fit-content;max-width:88%;background:#ffffff12;border-bottom-left-radius:4px}
-.msg.me{margin-left:auto;background:linear-gradient(135deg,#7c5cff,#4f8cff);border-bottom-left-radius:13px;border-bottom-right-radius:4px}
-button{background:linear-gradient(135deg,#a78bfa,#6d4aff)}
-#mic{width:84px;height:84px;font-size:32px;animation:pulse 1.8s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 #8b74ffaa}100%{box-shadow:0 0 0 22px #8b74ff00}}
-@keyframes blink{50%{opacity:.5}}
+body{margin:0;min-height:100vh;color:#dff9ff;font-family:system-ui,sans-serif;background:#02070d;
+ background-image:linear-gradient(#00d9ff0d 1px,transparent 1px),linear-gradient(90deg,#00d9ff0d 1px,transparent 1px);background-size:28px 28px}
+main{max-width:600px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;letter-spacing:3px;font-size:13px}
+.logo{font-weight:800;color:#5ee7ff;text-shadow:0 0 12px #00d9ff}
+.online{font-size:10px;color:#5dffb0}
+.top{text-align:center;margin-top:14px}
+#clock{font-size:34px;font-weight:200;letter-spacing:4px}
+#date{font-size:11px;color:#6fa9b8;letter-spacing:2px}
+#mic{display:block;position:relative;width:210px;height:210px;margin:18px auto 6px;border:0;background:none;cursor:pointer;color:inherit}
+.ring{position:absolute;border-radius:50%;inset:0;border:2px dashed #00d9ff88;animation:spin 18s linear infinite}
+.r2{inset:18px;border:6px solid transparent;border-top-color:#00d9ff;border-bottom-color:#00d9ff;animation-duration:5s}
+.r3{inset:40px;border:2px dotted #5ee7ff;animation:spin 8s linear infinite reverse}
+.core{position:absolute;inset:58px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:2px;
+ background:radial-gradient(circle,#e8fdff,#00d9ff 35%,#04303f 72%);color:#012;box-shadow:0 0 40px #00d9ff,inset 0 0 20px #fff;animation:breathe 2.6s ease-in-out infinite}
+body.speaking .core{animation-duration:.5s}
+body.speaking .r2{animation-duration:1.2s}
+#hint{text-align:center;font-size:12px;color:#5ee7ff;min-height:18px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.chips button{background:#00d9ff12;border:1px solid #00d9ff55;color:#bff4ff;border-radius:10px;padding:10px 2px;font-size:10px;letter-spacing:1px}
+.chips b{display:block;font-size:20px;margin-bottom:3px}
+.chat{border:1px solid #00d9ff44;border-radius:14px;background:#04131ccc;padding:12px}
+#messages{height:200px;overflow-y:auto;font-size:13px}
+.msg{width:fit-content;max-width:90%;margin:7px 0;padding:9px 12px;line-height:1.5;border-left:2px solid #00d9ff;background:#00d9ff12;border-radius:4px}
+.msg.me{margin-left:auto;border-left:0;border-right:2px solid #ffb84d;background:#ffb84d14}
+.input{display:flex;gap:8px;margin-top:10px}
+input{min-width:0;flex:1;background:#021019;border:1px solid #00d9ff55;border-radius:8px;padding:12px;color:#fff;outline:none}
+.input button{border:0;border-radius:8px;background:#00d9ff;color:#012;padding:0 18px;font-size:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{50%{transform:scale(1.09)}}
 </style>
 </head>
 <body>
-<header>
-<div class="logo">REHAN <span>AI</span></div>
-<div class="online">● ONLINE</div>
-</header>
 <main>
-<h1>Hello, Rehan 👋</h1>
-<div class="sub">तुम्हारा अपना Personal AI Assistant</div>
-
-<div class="grid">
-<div class="card" onclick="mode('WILD CONTROLLER')">
-<div class="face">📱</div>
-<h3>WILD CONTROLLER</h3>
-<p>फोन को आवाज़ से कंट्रोल करो</p>
-<div class="voice">🎤 बोलकर काम करवाओ</div>
+<header><div class="logo">REHAN AI</div><div class="online">● SYSTEM ONLINE</div></header>
+<div class="top"><div id="clock">--:--</div><div id="date"></div></div>
+<button id="mic" onclick="listen()" aria-label="माइक"><span class="ring"></span><span class="ring r2"></span><span class="ring r3"></span><span class="core">R·AI</span></button>
+<div id="hint">घेरे को दबाकर बोलो</div>
+<div class="chips">
+<button onclick="mode('WILD CONTROLLER')"><b>📱</b>CONTROL</button>
+<button onclick="mode('EDITOR')"><b>🎬</b>EDITOR</button>
+<button onclick="mode('WRITER')"><b>✍️</b>WRITER</button>
+<button onclick="mode('POSTING')"><b>🚀</b>POSTING</button>
 </div>
-
-<div class="card" onclick="mode('EDITOR')">
-<div class="face">🎬</div>
-<h3>EDITOR</h3>
-<p>फोटो और वीडियो एडिटिंग</p>
-<div class="voice">🎤 बोलो: वीडियो एडिट करो</div>
-</div>
-
-<div class="card" onclick="mode('WRITER')">
-<div class="face">✍️</div>
-<h3>WRITER</h3>
-<p>शायरी, कहानियाँ और लेखन</p>
-<div class="voice">🎤 बोलो: शायरी लिखो</div>
-</div>
-
-<div class="card" onclick="mode('POSTING')">
-<div class="face">🚀</div>
-<h3>POSTING</h3>
-<p>Instagram पोस्ट और Reels</p>
-<div class="voice">🎤 बोलो: पोस्ट बनाओ</div>
-</div>
-</div>
-
 <div class="chat">
-<h3>🤖 REHAN AI CHAT</h3>
-<div id="messages">
-<div class="msg">नमस्ते Rehan! ❤️ बताओ, आज क्या काम करना है?</div>
-</div>
+<div id="messages"></div>
 <div class="input">
 <input id="message" placeholder="Message REHAN AI...">
 <button onclick="send()">➤</button>
 </div>
 </div>
-
-<div class="center">
-<button id="mic" onclick="listen()">🎙️</button>
-<div id="hint">माइक दबाकर बोलो</div>
-</div>
 </main>
-<footer>REHAN AI • YOUR PERSONAL ASSISTANT</footer>
 
 <script>
 let currentMode="GENERAL";
@@ -121,6 +73,8 @@ function add(who,text){
 
 function say(text){
  add("REHAN AI",text);
+ document.body.classList.add("speaking");
+ setTimeout(()=>document.body.classList.remove("speaking"),Math.min(12000,1000+text.length*70));
  if(window.Android){Android.speak(text);return;}
  if("speechSynthesis" in window){
   let s=new SpeechSynthesisUtterance(text);
@@ -143,12 +97,14 @@ async function process(text){
   let done=Android.command(text);
   if(done){say(done);return;}
  }
+ if(/कितने बजे|(time|टाइम|समय) (क्या|बताओ)/.test(t)){say("सर, अभी "+new Date().toLocaleTimeString("hi-IN",{hour:"numeric",minute:"2-digit"})+" हुए हैं।");return;}
+ if(/(आज|today).*(तारीख|date|डेट|दिन)/.test(t)){say("सर, आज "+new Date().toLocaleDateString("hi-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" है।");return;}
  if(/controller|कंट्रोल/.test(t)) currentMode="WILD CONTROLLER";
  else if(/edit|एडिट/.test(t)) currentMode="EDITOR";
  else if(/writer|राइटर|शायरी|कहानी|लिखो/.test(t)) currentMode="WRITER";
  else if(/post|reel|पोस्ट|रील/.test(t)) currentMode="POSTING";
  try{
-  let res=await fetch("https://rehan-ai-brain.zaidirihan417.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text,mode:currentMode})});
+  let res=await fetch("https://rehan-ai-brain.zaidirihan417.workers.dev",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text,mode:currentMode+". Talk like Jarvis: calm, smart, very short, call the user Sir."})});
   let data=await res.json();
   if(!data.reply) throw new Error("no reply");
   say(data.reply);
@@ -183,6 +139,14 @@ function listen(){
 document.getElementById("message").addEventListener("keydown",e=>{
  if(e.key==="Enter")send();
 });
+function tick(){
+ let n=new Date();
+ document.getElementById("clock").textContent=n.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"});
+ document.getElementById("date").textContent=n.toLocaleDateString("hi-IN",{weekday:"long",day:"numeric",month:"long"});
+}
+tick();setInterval(tick,5000);
+let h=new Date().getHours();
+say((h<12?"सुप्रभात":h<17?"नमस्कार":"शुभ संध्या")+" सर। मैं तैयार हूँ, बताइए।");
 </script>
 </body>
 </html>
