@@ -2,9 +2,11 @@ package com.rehan.ai;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.widget.Toast;
 import android.content.SharedPreferences;
-import android.provider.Settings;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -38,9 +40,6 @@ public class MainActivity extends Activity {
     private SpeechRecognizer ear;
     private boolean visible;
     private boolean handsFree = true;
-    private String pendingUser;
-    private String pendingName;
-    private String pendingText;
     private WebView web;
     private TextToSpeech tts;
 
@@ -187,12 +186,7 @@ public class MainActivity extends Activity {
         return name + " खोल रहा हूँ।";
     }
 
-    private boolean senderOn() {
-        String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        return on != null && on.contains(getPackageName() + "/");
-    }
-
-    /** Saving a contact, preparing a message, and confirming it. "" means not a chat command. */
+    /** Saving a contact and opening a chat with the message copied. "" means not a chat command. */
     private String chat(String text) {
         SharedPreferences contacts = getSharedPreferences("contacts", MODE_PRIVATE);
         Matcher save = Pattern.compile("^(?:save|सेव)\\s+(.+?)\\s+@?([A-Za-z0-9._]+)$", Pattern.CASE_INSENSITIVE).matcher(text);
@@ -200,27 +194,6 @@ public class MainActivity extends Activity {
             String name = save.group(1).trim().toLowerCase(Locale.ROOT);
             contacts.edit().putString(name, save.group(2).toLowerCase(Locale.ROOT)).apply();
             return name + " सेव हो गया।";
-        }
-        if (pendingText != null) {
-            String answer = text.toLowerCase(Locale.ROOT).replaceAll("[।.!]", "").trim();
-            if (answer.matches("हाँ|हां|हा|haan|han|ha|yes|भेज दो|भेजो|हाँ भेज दो|हां भेज दो")) {
-                if (!senderOn()) {
-                    open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                    return "पहले REHAN AI की Accessibility चालू करो, फिर वापस आकर हाँ बोलो।";
-                }
-                SenderService.arm(pendingUser, pendingText);
-                String name = pendingName;
-                pendingText = null;
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://ig.me/m/" + pendingUser))
-                        .setPackage("com.instagram.android");
-                if (!open(intent)) {
-                    SenderService.arm(null, null);
-                    return "Instagram नहीं खुल पाया।";
-                }
-                return name + " को भेज रहा हूँ।";
-            }
-            pendingText = null;
-            if (answer.matches("ना|नहीं|नही|nahi|no|रहने दो|cancel|कैंसल")) return "ठीक है, नहीं भेजा।";
         }
         String plain = text.replaceFirst("(?i)^(इंस्टाग्राम|इंस्टा|instagram|insta)\\s+(पर|पे|par|pe)\\s+", "");
         Matcher send = Pattern.compile("^(.+?)\\s+(?:को|ko)\\s+(?:मैसेज|मेसेज|message|msg)\\s*"
@@ -232,10 +205,13 @@ public class MainActivity extends Activity {
         String user = contacts.getString(name, null);
         if (user == null) return name + " सेव नहीं है। टाइप करो: save " + name + " और उसकी Instagram ID।";
         if (body.isEmpty()) return "क्या भेजना है? ऐसे बोलो: " + name + " को मैसेज करो कि मैं आ रहा हूँ।";
-        pendingName = name;
-        pendingUser = user;
-        pendingText = body;
-        return name + " को ये भेजूँ: " + body + "। हाँ या ना बोलो।";
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("message", body));
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://ig.me/m/" + user))
+                .setPackage("com.instagram.android");
+        if (!open(intent)) return "Instagram नहीं खुल पाया।";
+        Toast.makeText(this, "मैसेज कॉपी है: बॉक्स दबाकर रखो, Paste करो, Send दबाओ", Toast.LENGTH_LONG).show();
+        return name + " की चैट खोल रहा हूँ, मैसेज कॉपी कर दिया है।";
     }
 
     private String insta(String link, String name) {
