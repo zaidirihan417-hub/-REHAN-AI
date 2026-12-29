@@ -127,8 +127,8 @@ public class MainActivity extends Activity {
     /** Returns a reply when the text is a phone command, or "" so the AI answers it. */
     private String run(String text) {
         String t = text.toLowerCase(Locale.ROOT);
-        if (has(t, "टॉर्च|torch|flashlight")) {
-            if (has(t, "बंद|बुझा|\\boff\\b|band")) return torch(false);
+        if (has(t, "टॉर्च|टार्च|torch|flash|फ्लैश|फ़्लैश|फ्लेश")) {
+            if (has(t, "बंद|बुझा|ऑफ|आफ|\\boff\\b|band")) return torch(false);
             if (has(t, "जला|चालू|ऑन|\\bon\\b|jala|chalu")) return torch(true);
         }
         if (has(t, "आवा|वॉल्यूम|volume|awaz|aawaz")) {
