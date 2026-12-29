@@ -1,0 +1,178 @@
+package com.rehan.ai;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.AlarmClock;
+import android.speech.RecognizerIntent;
+import android.speech.tts.TextToSpeech;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class MainActivity extends Activity {
+    private static final String SITE = "https://zaidirihan417-hub.github.io/-REHAN-AI/";
+    private static final int VOICE = 1;
+    private WebView web;
+    private TextToSpeech tts;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.addJavascriptInterface(new Phone(), "Android");
+        // Only our own site may load here, because it can use the phone commands.
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                if (url.startsWith(SITE)) return false;
+                open(new Intent(Intent.ACTION_VIEW, request.getUrl()));
+                return true;
+            }
+        });
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) tts.setLanguage(new Locale("hi", "IN"));
+        });
+        setContentView(web);
+        web.loadUrl(SITE);
+    }
+
+    @Override
+    protected void onDestroy() {
+        tts.shutdown();
+        web.destroy();
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request != VOICE || result != RESULT_OK || data == null) return;
+        ArrayList<String> words = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (words == null || words.isEmpty()) return;
+        web.evaluateJavascript("document.getElementById('message').value="
+                + JSONObject.quote(words.get(0)) + ";send();", null);
+    }
+
+    private boolean open(Intent intent) {
+        try {
+            startActivity(intent);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean has(String text, String regex) {
+        return Pattern.compile(regex).matcher(text).find();
+    }
+
+    private String launch(String pkg, String name) {
+        Intent intent = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (intent == null || !open(intent)) return name + " फ़ोन में नहीं मिला।";
+        return name + " खोल रहा हूँ।";
+    }
+
+    private String torch(boolean on) {
+        try {
+            CameraManager cameras = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+            for (String id : cameras.getCameraIdList()) {
+                Boolean flash = cameras.getCameraCharacteristics(id)
+                        .get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                if (flash != null && flash) {
+                    cameras.setTorchMode(id, on);
+                    return on ? "टॉर्च जला दी।" : "टॉर्च बंद कर दी।";
+                }
+            }
+        } catch (Exception e) {
+            return "टॉर्च नहीं चल पाई।";
+        }
+        return "इस फ़ोन में टॉर्च नहीं मिली।";
+    }
+
+    private String volume(int direction) {
+        AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        for (int i = 0; i < 2; i++) {
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
+        }
+        return direction == AudioManager.ADJUST_RAISE ? "आवाज़ बढ़ा दी।" : "आवाज़ कम कर दी।";
+    }
+
+    private String alarm(String t) {
+        Matcher m = Pattern.compile("(\\d{1,2})(?:[:.](\\d{2}))?").matcher(t);
+        if (!m.find()) return "कितने बजे का अलार्म? जैसे: 7 बजे का अलार्म लगाओ।";
+        int hour = Integer.parseInt(m.group(1));
+        int minute = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+        if (hour > 23 || minute > 59) return "ये समय सही नहीं है।";
+        if (hour < 12 && has(t, "शाम|रात|दोपहर|\\bpm\\b|p\\.m")) hour += 12;
+        Intent intent = new Intent(AlarmClock.ACTION_SET_ALARM)
+                .putExtra(AlarmClock.EXTRA_HOUR, hour)
+                .putExtra(AlarmClock.EXTRA_MINUTES, minute);
+        if (!open(intent)) return "अलार्म ऐप नहीं खुल पाया।";
+        return String.format(Locale.US, "%02d:%02d का अलार्म लगा रहा हूँ।", hour, minute);
+    }
+
+    /** Returns a reply when the text is a phone command, or "" so the AI answers it. */
+    private String run(String text) {
+        String t = text.toLowerCase(Locale.ROOT);
+        if (has(t, "टॉर्च|torch|flashlight")) {
+            if (has(t, "बंद|बुझा|\\boff\\b|band")) return torch(false);
+            if (has(t, "जला|चालू|ऑन|\\bon\\b|jala|chalu")) return torch(true);
+        }
+        if (has(t, "आवा|वॉल्यूम|volume|awaz|aawaz")) {
+            if (has(t, "बढ़|बढ|\\bup\\b|badha")) return volume(AudioManager.ADJUST_RAISE);
+            if (has(t, "कम|घटा|\\bdown\\b|kam")) return volume(AudioManager.ADJUST_LOWER);
+        }
+        if (has(t, "खोल|ओपन|open|khol")) {
+            if (has(t, "youtube|you tube|यूट्यूब")) return launch("com.google.android.youtube", "YouTube");
+            if (has(t, "whatsapp|whats app|व्हाट्स|वॉट्स|व्हॉट्स")) return launch("com.whatsapp", "WhatsApp");
+        }
+        if (has(t, "अलार्म|alarm") && has(t, "लगा|सेट|set|laga|बजे|baje")) return alarm(t);
+        if (has(t, "कॉल|call|फोन लगा|फ़ोन लगा")) {
+            String number = t.replaceAll("[^0-9+]", "");
+            if (number.length() >= 3) {
+                if (!open(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number)))) return "डायलर नहीं खुल पाया।";
+                return "डायलर में नंबर डाल दिया है, कॉल बटन दबाओ।";
+            }
+        }
+        return "";
+    }
+
+    private class Phone {
+        @JavascriptInterface
+        public String command(String text) {
+            return run(text);
+        }
+
+        @JavascriptInterface
+        public void speak(String text) {
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reply");
+        }
+
+        @JavascriptInterface
+        public void listen() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
+                try {
+                    startActivityForResult(intent, VOICE);
+                } catch (Exception e) {
+                    web.evaluateJavascript("document.getElementById('hint').textContent='इस फ़ोन में voice input नहीं मिला।';", null);
+                }
+            });
+        }
+    }
+}

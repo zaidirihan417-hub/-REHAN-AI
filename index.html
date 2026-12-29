@@ -105,6 +105,7 @@ function add(who,text){
 
 function say(text){
  add("REHAN AI",text);
+ if(window.Android){Android.speak(text);return;}
  if("speechSynthesis" in window){
   let s=new SpeechSynthesisUtterance(text);
   s.lang="hi-IN";
@@ -122,6 +123,10 @@ function mode(name){
 async function process(text){
  add("YOU",text);
  let t=text.toLowerCase();
+ if(window.Android){
+  let done=Android.command(text);
+  if(done){say(done);return;}
+ }
  if(/controller|कंट्रोल/.test(t)) currentMode="WILD CONTROLLER";
  else if(/edit|एडिट/.test(t)) currentMode="EDITOR";
  else if(/writer|राइटर|शायरी|कहानी|लिखो/.test(t)) currentMode="WRITER";
@@ -145,6 +150,7 @@ function send(){
 }
 
 function listen(){
+ if(window.Android){Android.listen();return;}
  let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){document.getElementById("hint").textContent="इस ब्राउज़र में Voice Recognition उपलब्ध नहीं है।";return;}
  let r=new SR();
