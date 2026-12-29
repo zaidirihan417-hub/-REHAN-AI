@@ -3,6 +3,8 @@ package com.rehan.ai;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.provider.Settings;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -36,6 +38,9 @@ public class MainActivity extends Activity {
     private SpeechRecognizer ear;
     private boolean visible;
     private boolean handsFree = true;
+    private String pendingUser;
+    private String pendingName;
+    private String pendingText;
     private WebView web;
     private TextToSpeech tts;
 
@@ -182,6 +187,57 @@ public class MainActivity extends Activity {
         return name + " खोल रहा हूँ।";
     }
 
+    private boolean senderOn() {
+        String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return on != null && on.contains(getPackageName() + "/");
+    }
+
+    /** Saving a contact, preparing a message, and confirming it. "" means not a chat command. */
+    private String chat(String text) {
+        SharedPreferences contacts = getSharedPreferences("contacts", MODE_PRIVATE);
+        Matcher save = Pattern.compile("^(?:save|सेव)\\s+(.+?)\\s+@?([A-Za-z0-9._]+)$", Pattern.CASE_INSENSITIVE).matcher(text);
+        if (save.find()) {
+            String name = save.group(1).trim().toLowerCase(Locale.ROOT);
+            contacts.edit().putString(name, save.group(2).toLowerCase(Locale.ROOT)).apply();
+            return name + " सेव हो गया।";
+        }
+        if (pendingText != null) {
+            String answer = text.toLowerCase(Locale.ROOT).replaceAll("[।.!]", "").trim();
+            if (answer.matches("हाँ|हां|हा|haan|han|ha|yes|भेज दो|भेजो|हाँ भेज दो|हां भेज दो")) {
+                if (!senderOn()) {
+                    open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    return "पहले REHAN AI की Accessibility चालू करो, फिर वापस आकर हाँ बोलो।";
+                }
+                SenderService.arm(pendingUser, pendingText);
+                String name = pendingName;
+                pendingText = null;
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://ig.me/m/" + pendingUser))
+                        .setPackage("com.instagram.android");
+                if (!open(intent)) {
+                    SenderService.arm(null, null);
+                    return "Instagram नहीं खुल पाया।";
+                }
+                return name + " को भेज रहा हूँ।";
+            }
+            pendingText = null;
+            if (answer.matches("ना|नहीं|नही|nahi|no|रहने दो|cancel|कैंसल")) return "ठीक है, नहीं भेजा।";
+        }
+        String plain = text.replaceFirst("(?i)^(इंस्टाग्राम|इंस्टा|instagram|insta)\\s+(पर|पे|par|pe)\\s+", "");
+        Matcher send = Pattern.compile("^(.+?)\\s+(?:को|ko)\\s+(?:मैसेज|मेसेज|message|msg)\\s*"
+                + "(?:(?:कर दो|करो|कर|भेज दो|भेजो|भेज|karo|kar do|bhejo)\\s*)?(?:(?:कि|की|ki)\\s+)?(.*)$",
+                Pattern.CASE_INSENSITIVE).matcher(plain);
+        if (!send.find()) return "";
+        String name = send.group(1).trim().toLowerCase(Locale.ROOT);
+        String body = send.group(2).trim();
+        String user = contacts.getString(name, null);
+        if (user == null) return name + " सेव नहीं है। टाइप करो: save " + name + " और उसकी Instagram ID।";
+        if (body.isEmpty()) return "क्या भेजना है? ऐसे बोलो: " + name + " को मैसेज करो कि मैं आ रहा हूँ।";
+        pendingName = name;
+        pendingUser = user;
+        pendingText = body;
+        return name + " को ये भेजूँ: " + body + "। हाँ या ना बोलो।";
+    }
+
     private String insta(String link, String name) {
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage("com.instagram.android");
         if (!open(intent)) return name + " नहीं खुल पाया।";
@@ -230,6 +286,8 @@ public class MainActivity extends Activity {
     /** Returns a reply when the text is a phone command, or "" so the AI answers it. */
     private String run(String text) {
         String t = text.toLowerCase(Locale.ROOT);
+        String chat = chat(text.trim());
+        if (!chat.isEmpty()) return chat;
         if (has(t, "टॉर्च|टार्च|torch|flash|फ्लैश|फ़्लैश|फ्लेश")) {
             if (has(t, "बंद|बुझा|ऑफ|आफ|\\boff\\b|band")) return torch(false);
             if (has(t, "जला|चालू|ऑन|\\bon\\b|jala|chalu")) return torch(true);

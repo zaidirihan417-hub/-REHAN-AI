@@ -32,6 +32,22 @@ button{border:0;border-radius:25px;background:#9274ff;color:white;padding:12px 1
 .center{text-align:center}
 #hint{font-size:11px;color:#999;margin:10px}
 footer{text-align:center;color:#777;padding:20px;font-size:11px}
+body{background:radial-gradient(circle at 50% -10%,#2b2160,#0b0c14 55%) fixed #0b0c14;font-family:system-ui,sans-serif}
+header{border:0;backdrop-filter:blur(10px)}
+.logo{letter-spacing:2px;background:linear-gradient(90deg,#fff,#a78bfa,#5ee7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo span{color:transparent}
+.online{border:1px solid #2f6f55;border-radius:20px;padding:5px 11px;animation:blink 2s infinite}
+.card{background:linear-gradient(160deg,#ffffff14,#ffffff05);border-color:#8b74ff40;box-shadow:0 8px 24px #0006;transition:transform .15s}
+.card:active{transform:scale(.95)}
+.face{box-shadow:0 0 22px #8b74ff99}
+.chat{background:#ffffff0a;border-color:#8b74ff40}
+#messages{height:240px}
+.msg{width:fit-content;max-width:88%;background:#ffffff12;border-bottom-left-radius:4px}
+.msg.me{margin-left:auto;background:linear-gradient(135deg,#7c5cff,#4f8cff);border-bottom-left-radius:13px;border-bottom-right-radius:4px}
+button{background:linear-gradient(135deg,#a78bfa,#6d4aff)}
+#mic{width:84px;height:84px;font-size:32px;animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #8b74ffaa}100%{box-shadow:0 0 0 22px #8b74ff00}}
+@keyframes blink{50%{opacity:.5}}
 </style>
 </head>
 <body>
@@ -97,7 +113,7 @@ const messages=document.getElementById("messages");
 
 function add(who,text){
  let d=document.createElement("div");
- d.className="msg";
+ d.className=who==="YOU"?"msg me":"msg";
  d.textContent=who+": "+text;
  messages.appendChild(d);
  messages.scrollTop=messages.scrollHeight;
